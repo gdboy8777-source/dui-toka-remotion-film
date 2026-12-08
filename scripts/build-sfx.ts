@@ -22,10 +22,10 @@ const NARR_RMS = (() => {
   for (let i = 44; i + 1 < w.length; i += 2 * 8) { const v = w.readInt16LE(i) / 32768; s += v * v; n++; }
   return Math.sqrt(s / n);
 })();
-const AMB_RMS = NARR_RMS / 16; // ambience: ≈ -24 dB under the voice
-const STEP_PEAK = NARR_RMS * 0.5; // a single soft footfall, a few ms long
-const TAP_PEAK = NARR_RMS * 0.85; // the story's key sound – still well below the voice
-const COIN_PEAK = NARR_RMS * 0.3;
+const AMB_RMS = NARR_RMS / 45; // ambience: ≈ -33 dB under the voice (v2: viewers said SFX were disturbing → much lower)
+const STEP_PEAK = NARR_RMS * 0.22; // a single soft footfall, a few ms long
+const TAP_PEAK = NARR_RMS * 0.5; // the story's key sound – still well below the voice
+const COIN_PEAK = NARR_RMS * 0.12;
 
 const lpf = (x: Float32Array, fc: number) => {
   const a = 1 - Math.exp((-TAU * fc) / SR);
@@ -99,16 +99,16 @@ const bed = (kind: Ambience, sec: number): Float32Array => {
   const mix = (a: Float32Array, g = 1) => { for (let i = 0; i < n; i++) x[i] += a[i] * g; };
   switch (kind) {
     case "rain-shop": mix(rain(1)); mix(wind(), 0.25); sprinkle(() => band(0.04, 1800, 3200), 0.35, 1.2, x); break;
-    case "day-shop": mix(wind(), 0.8); sprinkle(chirp, 2.6, 0.25, x); sprinkle(bellPing, 14, 0.12, x); break;
-    case "memory-shop": mix(wind(), 0.9); sprinkle(chirp, 4.5, 0.2, x); x = lpf(x, 1700); break;
-    case "eve-shop": mix(wind(), 0.8); mix(crickets(0.4)); sprinkle(chirp, 5, 0.15, x); break;
+    case "day-shop": mix(wind(), 0.8); sprinkle(chirp, 3.2, 0.08, x); break;
+    case "memory-shop": mix(wind(), 0.9); sprinkle(chirp, 5, 0.06, x); x = lpf(x, 1700); break;
+    case "eve-shop": mix(wind(), 0.8); mix(crickets(0.4)); sprinkle(chirp, 6, 0.05, x); break;
     case "mela-day": mix(crowd(1)); { const d = new Float32Array(n); for (let t = 3; t < sec - 1; t += 0.5) if (Math.floor(t / 4) % 2 === 0) { const b = dhol(); const k = Math.round(t * SR); for (let i = 0; i < b.length && k + i < n; i++) d[k + i] += b[i] * (Math.round(t * 2) % 4 === 0 ? 1 : 0.6); } mix(d, 0.9); } break;
     case "mela-night": mix(crowd(0.6)); mix(crickets(0.35)); mix(wind(), 0.3); break;
     case "bus-night": { const e = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / SR; e[i] = (Math.sin(TAU * 52 * t) + 0.6 * Math.sin(TAU * 104 * t + 0.5) + 0.3 * Math.sin(TAU * 156 * t)) * (0.85 + 0.15 * Math.sin(TAU * 11 * t)); } mix(lpf(e, 220), 0.7); mix(crickets(0.35)); break; }
-    case "home-eve": mix(wind(), 0.7); mix(crickets(0.25)); sprinkle(chirp, 4, 0.2, x); break;
-    case "yard": mix(wind(), 0.8); sprinkle(chirp, 3, 0.22, x); break;
+    case "home-eve": mix(wind(), 0.7); mix(crickets(0.25)); sprinkle(chirp, 5, 0.06, x); break;
+    case "yard": mix(wind(), 0.8); sprinkle(chirp, 4, 0.07, x); break;
     case "home-night": mix(rain(0.8)); mix(crickets(0.3)); break;
-    case "street": { const tr = lpf(noise(sec), 420); for (let i = 0; i < n; i++) tr[i] *= 0.4 + 0.6 * slow(i / SR, 0.07, 4) ** 2; mix(scaleTo(tr, 1)); sprinkle(bellPing, 7, 0.22, x); break; }
+    case "street": { const tr = lpf(noise(sec), 420); for (let i = 0; i < n; i++) tr[i] *= 0.4 + 0.6 * slow(i / SR, 0.07, 4) ** 2; mix(scaleTo(tr, 1)); sprinkle(bellPing, 11, 0.05, x); break; }
     default: mix(wind());
   }
   return scaleTo(x, kind === "rain-shop" || kind === "home-night" ? AMB_RMS * 0.9 : AMB_RMS);
@@ -149,7 +149,7 @@ for (const b of buildChapters()) {
   if (b.c.id === "mela") {
     const meta = cues.chapters.find((c) => c.id === "mela")!;
     const it = cues.items[meta.first + 3];
-    for (let k = 0; k < 10; k++) add(it.start / FPS + 0.1 + k * 0.42, peakTo(dhol(), NARR_RMS * (k % 3 === 0 ? 0.45 : 0.3)));
+    for (let k = 0; k < 10; k++) add(it.start / FPS + 0.1 + k * 0.42, peakTo(dhol(), NARR_RMS * (k % 3 === 0 ? 0.2 : 0.12)));
   }
 }
 
@@ -162,7 +162,7 @@ winRms.sort((a, b) => a - b);
 const p95 = winRms[Math.floor(winRms.length * 0.95)];
 console.log(`narration RMS ${NARR_RMS.toFixed(4)} · SFX overall RMS ${rms(out).toFixed(5)} · loudest 1s window ${p95.toFixed(5)} · peak ${peak.toFixed(3)}`);
 console.log(`ratio narration/SFX (RMS): overall ${(NARR_RMS / rms(out)).toFixed(1)}x · loudest ${(NARR_RMS / p95).toFixed(1)}x · footsteps ${steps} · two-tap knocks ${taps}`);
-if (NARR_RMS / p95 < 8) { console.error("SFX too loud (must be ≥ 8x under the narration)"); process.exit(1); }
+if (NARR_RMS / p95 < 25) { console.error("SFX too loud (must be ≥ 25x under the narration)"); process.exit(1); }
 
 const pcm = Buffer.alloc(44 + out.length * 2);
 pcm.write("RIFF", 0); pcm.writeUInt32LE(36 + out.length * 2, 4); pcm.write("WAVEfmt ", 8); pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(1, 22);

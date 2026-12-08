@@ -271,7 +271,7 @@ function make(v: V, id: SceneId, name: string, time: string, grade: SceneDef["gr
       sky: { x: 960, y: 150 },
       balloons: { x: 330, y: 430 },
     },
-    entrances: { left: { x: -120, y: 970 }, right: { x: 2040, y: 970 } },
+    entrances: { left: { x: -120, y: 970 }, right: { x: 2040, y: 970 }, "right-back": { x: 2040, y: 908 }, "left-back": { x: -120, y: 908 } },
     Back: makeBack(v),
     layers: makeLayers(),
     Front: makeFront(v),

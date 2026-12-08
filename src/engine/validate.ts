@@ -71,7 +71,7 @@ export function validate(tl: Timeline, opts: { step?: number } = {}): Report {
   const checks: Check[] = [];
   const frames: number[] = [];
   for (let f = 4; f < tl.duration; f += step) frames.push(f);
-  const alive = (id: string, f: number) => f >= tl.init[id].appear + 4;
+  const alive = (id: string, f: number) => f >= tl.init[id].appear + 4 && f < (tl.init[id].vanish ?? Infinity);
 
   // 1 ─ reason to exist
   {

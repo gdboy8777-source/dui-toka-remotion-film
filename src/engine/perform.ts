@@ -3,7 +3,7 @@ import type { Timeline, LineRec, NarrRec, MoveRec } from "./timeline";
 import { arcAt, footAt, sitFracAt, smooth01, trackPos } from "./nav";
 import { clamp, frand, lerp, lerpPt, pulse, ramp } from "./math";
 import { Dims, FACES, Face, PROP_INFO, SHIN, THIGH, depthScale, gestureOffset, headCenterY, mixFace, scaleFace, sitPelvis, standPelvis } from "./skeleton";
-import { FootView, mouthLocal, shoulderAt } from "./rig";
+import { FootView, faceLocal, mouthLocal, shoulderAt } from "./rig";
 import { empathyOf } from "./behaviour";
 import type { Profile } from "./profiles";
 
@@ -50,7 +50,7 @@ export function geo(tl: Timeline, id: string, f: number): Geo {
     bob = -(1 - Math.sin(Math.PI * phase01)) * (7 + 3 * prof.bounce) * edge; // pelvis dips at double support, straightens mid-step
   }
   const P = lerp(standPelvis(d), sitPelvis(seat / s), sit) + bob;
-  return { x: p.pos.x, y: p.pos.y + fy, ry: p.pos.y, s, P, sit, visible: f >= tl.init[id].appear - 1, moving: mv, dir: p.dir, speed01, phase01, stepIdx, bob };
+  return { x: p.pos.x, y: p.pos.y + fy, ry: p.pos.y, s, P, sit, visible: f >= tl.init[id].appear - 1 && f < (tl.init[id].vanish ?? Infinity), moving: mv, dir: p.dir, speed01, phase01, stepIdx, bob };
 }
 
 export function headWorld(tl: Timeline, id: string, f: number): Pt {
@@ -86,7 +86,7 @@ function handWorldOf(a: ActorFrame, h: Hand): Pt {
 
 function resolveTarget(tl: Timeline, name: string, f: number): Pt | null {
   if (tl.by[name]) {
-    if (f < tl.init[name].appear) return null;
+    if (f < tl.init[name].appear || f >= (tl.init[name].vanish ?? Infinity)) return null;
     return headWorld(tl, name, f);
   }
   if (name.startsWith("floor-drop-")) {
@@ -149,7 +149,7 @@ function rawTarget(tl: Timeline, id: string, f: number): Pt {
   }
   const g = geo(tl, id, f);
   if (g.moving && g.moving.kind === "walk") return { x: g.moving.to.x, y: me.y };
-  const otherLine = tl.lines.find((l) => l.who !== id && f >= l.start - 7 && f <= l.end + 6 && tl.init[l.who] && f >= tl.init[l.who].appear);
+  const otherLine = tl.lines.find((l) => l.who !== id && f >= l.start - 7 && f <= l.end + 6 && tl.init[l.who] && f >= tl.init[l.who].appear && f < (tl.init[l.who].vanish ?? Infinity));
   if (otherLine) {
     const beat = Math.floor(f / 52);
     const phase = (f + Math.floor(frand(id, 3) * 30)) % 52;
@@ -197,7 +197,8 @@ export function faceAt(tl: Timeline, id: string, f: number): { face: Face; emo: 
   let fc = FACES.neutral;
   if (k >= 0) {
     const prev = k > 0 ? ctrl(k - 1) : FACES.neutral;
-    fc = mixFace(prev, ctrl(k), smooth01((f - keys[k].f) / 9));
+    const weepy = ctrl(k).tear > 0.5 || prev.tear > 0.5;
+    fc = mixFace(prev, ctrl(k), smooth01((f - keys[k].f) / (weepy ? 26 : 9)));
   }
   const emo = emotionAt(tl, id, f);
   const base = k >= 0 ? keys[k].emo : "neutral";
@@ -267,6 +268,13 @@ function reactAt(tl: Timeline, id: string, f: number) {
       case "back":
         o.lean -= env * 8;
         break;
+      case "sob": {
+        const e2 = Math.min(1, u * 7, (1 - u) * 7);
+        o.nodY += e2 * (5 + Math.abs(Math.sin(f * 0.46)) * 5);
+        o.bounce += Math.sin(f * 0.64) * 1.7 * e2;
+        o.lean += e2 * 3;
+        break;
+      }
       case "laugh":
         o.laugh = true;
         o.bounce += Math.sin(f * 0.95) * 3.4 * Math.min(1, env * 3);
@@ -500,6 +508,16 @@ function armsOf(tl: Timeline, id: string, f: number, g: Geo, d: Dims, bodyTurn: 
     } else if (u.kind === "wipe") {
       const w = pulse(f, u.f0, u.f0 + 10, u.f1 - 10, u.f1);
       pose[u.hand] = blendPt(pose[u.hand], scaleOff({ x: -S * (24 + Math.sin(f / 2.4) * 22), y: -122 }, d.arm), w);
+    } else if (u.kind === "tears") {
+      // knuckle / back of the hand wiping the eye on its own side, in little strokes
+      const w = pulse(f, u.f0, u.f0 + 14, u.f1 - 12, u.f1);
+      const e = faceLocal(head, S * (36 + Math.sin(f / 2.3) * 8), 26 + Math.abs(Math.sin(f / 4.6)) * 4);
+      pose[u.hand] = blendPt(pose[u.hand], worldToOff({ x: g.x + e.x * g.s, y: g.y + e.y * g.s }, S), w);
+    } else if (u.kind === "cover") {
+      // both hands over the face (hiding the sobbing)
+      const w = pulse(f, u.f0, u.f0 + 16, u.f1 - 14, u.f1);
+      const e = faceLocal(head, S * 22, 34 + Math.sin(f * 0.5) * 1.5);
+      pose[u.hand] = blendPt(pose[u.hand], worldToOff({ x: g.x + e.x * g.s, y: g.y + e.y * g.s }, S), w);
     } else if (u.kind === "count") {
       const w = pulse(f, u.f0, u.f0 + 10, u.f1 - 10, u.f1);
       pose[u.hand] = blendPt(pose[u.hand], scaleOff({ x: -S * (36 - Math.abs(Math.sin(f / 3)) * 14), y: 56 }, d.arm), w);

@@ -5,7 +5,7 @@ import { cameraProject, layoutBubbles } from "./bubbles";
 
 // ───────────────────────── automatic camera director ─────────────────────────
 function frameShot(tl: Timeline, ids: string[], f: number, solo: number, mul: number): { cx: number; cy: number; z: number } {
-  const vis = ids.filter((i) => tl.by[i] && f >= tl.init[i].appear);
+  const vis = ids.filter((i) => tl.by[i] && f >= tl.init[i].appear && f < (tl.init[i].vanish ?? Infinity));
   if (!vis.length) return { cx: 960, cy: 560, z: 1 };
   const gs = vis.map((i, k) => ({ g: geo(tl, i, f), w: k === 0 ? 1.4 : 1 }));
   const xs = gs.map((o) => o.g.x);

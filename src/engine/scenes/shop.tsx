@@ -223,7 +223,7 @@ const makeLayers = (v: Variant): SceneDef["layers"] => (ctx) => {
       y: 923,
       node: (
         <g>
-          <Bench x={1120} y={925} w={330} h={88} />
+          <Bench x={1125} y={925} w={430} h={88} />
           {v !== "rain" && <Cat x={1720} y={1000} f={f} dir={-1} />}
         </g>
       ),
@@ -265,10 +265,10 @@ function make(v: Variant, id: SceneId, name: string, time: string, grade: SceneD
       { id: "counter", kind: "stand", x: 560, y: 790, face: 1, counter: true, why: "কাউন্টারের পেছনে দাঁড়িয়ে দোকান সামলায়", roles: ["*"] },
       { id: "counter2", kind: "stand", x: 330, y: 790, face: 1, counter: true, why: "কাউন্টারের পেছনে, বস্তার পাশে দাঁড়িয়ে কাজ করে", roles: ["*"] },
       { id: "front", kind: "stand", x: 780, y: 945, face: -1, why: "কাউন্টারের সামনে দাঁড়িয়েছে", roles: ["*"] },
-      { id: "front2", kind: "stand", x: 950, y: 962, face: -1, why: "কাউন্টারের সামনে দাঁড়িয়েছে", roles: ["*"] },
-      { id: "bench-L", kind: "sit", x: 1050, y: 925, seatH: 88, face: -1, why: "বেঞ্চে বসেছে", roles: ["*"] },
-      { id: "bench-R", kind: "sit", x: 1200, y: 925, seatH: 88, face: -1, why: "বেঞ্চে বসেছে", roles: ["*"] },
-      { id: "bench-front", kind: "stand", x: 1390, y: 985, face: -1, why: "বেঞ্চের সামনে দাঁড়িয়ে কথা শুনছে", roles: ["*"] },
+      { id: "front2", kind: "stand", x: 1000, y: 962, face: -1, why: "কাউন্টারের সামনে দাঁড়িয়েছে", roles: ["*"] },
+      { id: "bench-L", kind: "sit", x: 1020, y: 925, seatH: 88, face: -1, why: "বেঞ্চে বসেছে", roles: ["*"] },
+      { id: "bench-R", kind: "sit", x: 1240, y: 925, seatH: 88, face: -1, why: "বেঞ্চে বসেছে", roles: ["*"] },
+      { id: "bench-front", kind: "stand", x: 1440, y: 985, face: -1, why: "বেঞ্চের সামনে দাঁড়িয়ে কথা শুনছে", roles: ["*"] },
       { id: "street", kind: "stand", x: 1560, y: 960, face: -1, why: "রাস্তা দিয়ে যেতে যেতে থেমেছে", roles: ["*"] },
     ],
     blocked: [

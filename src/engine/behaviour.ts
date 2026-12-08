@@ -6,7 +6,7 @@ import { rng, hashStr } from "./math";
 //  Behaviour layer helpers (blueprint §2-D / §2-E): deterministic, personality-driven choices.
 // ═════════════════════════════════════════════════════════════════════════
 
-export type ReactKind = "nod" | "shake" | "laugh" | "gasp" | "sigh" | "tilt" | "brow" | "smile" | "slowblink" | "leanin" | "startle" | "back";
+export type ReactKind = "nod" | "shake" | "laugh" | "gasp" | "sigh" | "tilt" | "brow" | "smile" | "slowblink" | "leanin" | "startle" | "back" | "sob";
 
 export interface GestureCtx {
   profile: Profile;
@@ -135,6 +135,9 @@ export function empathyOf(listenerEmo: Emotion, speakerEmo: Emotion, p: Profile)
     angry: p.temperament === "fiery" ? "irritated" : "worried",
     "restrained-anger": "suspicious",
     sad: "sad",
+    cry: "sad",
+    teary: "sad",
+    "teary-joy": "happy",
     disappointed: "sad",
     happy: "happy",
     shy: "happy",

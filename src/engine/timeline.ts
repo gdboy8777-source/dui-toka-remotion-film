@@ -59,7 +59,7 @@ export interface ExchRec {
   giverHand: Hand | "both";
   recvHand: Hand | "both";
 }
-export type UseKind = "drink" | "wipe" | "count" | "eat" | "write";
+export type UseKind = "drink" | "wipe" | "count" | "eat" | "write" | "tears" | "cover";
 export interface UseRec {
   who: string;
   kind: UseKind;
@@ -154,6 +154,7 @@ export interface InitState {
   seat: number;
   spot: Spot;
   appear: number;
+  vanish?: number; // frame at which the actor has walked out of the picture
   floats: boolean;
   stand: Pt;
 }
@@ -347,7 +348,7 @@ export function compile(storyKey: string | Story, seed: number, opts: CompileOpt
 
   // ── spatial queries at an arbitrary frame (used for collision-aware planning)
   const ellOf = (id: string, f: number): Ell | null => {
-    if (!init[id] || f < init[id].appear || pending.has(id)) return null;
+    if (!init[id] || f < init[id].appear || f >= (init[id].vanish ?? Infinity) || pending.has(id)) return null;
     const p = trackPos(init[id], by[id].moves, f);
     const sit = sitFracAt(init[id].sit, init[id].seat, by[id].posts, f).sit;
     const e = bodyEll(p.pos.x, p.pos.y, D[id].w, sc(id, p.pos));
@@ -375,13 +376,14 @@ export function compile(storyKey: string | Story, seed: number, opts: CompileOpt
     return null;
   };
 
+  let runMul = 1;
   const buildMove = (who: string, path: Pt[], t0: number, floatsFrom: boolean, floatsTo: boolean, wait: number): MoveRec => {
     const d = D[who];
     const p = prof[who];
     const a = path[0];
     const b = path[path.length - 1];
     const sMin = Math.min(sc(who, a), sc(who, b));
-    const geo: MoveGeo = makeGeo(path, t0 + 6, 6.2 * sMin * p.speed);
+    const geo: MoveGeo = makeGeo(path, t0 + 6, 6.2 * sMin * p.speed * runMul);
     const lat = (q: Pt) => (20 * d.w + 8) * sc(who, q);
     const { steps, M } = planSteps(geo, lat, 62 * d.leg * p.stepScale * sMin, p.leadFoot);
     return { who, kind: "walk", f0: t0, f1: Math.ceil(geo.t0 + geo.T), from: a, to: b, fromFloats: floatsFrom, floats: floatsTo, geo, steps, M, wait };
@@ -510,7 +512,7 @@ export function compile(storyKey: string | Story, seed: number, opts: CompileOpt
     }
     const avg = (sc(who, st[who].pos) + sc(to.near, tg.pos)) / 2;
     // respect both people's personal-space preference (blueprint §2-B)
-    const minGap = 44 * (D[who].w + D[to.near].w) * avg + 0.5 * (prof[who].space + prof[to.near].space) * avg;
+    const minGap = 44 * (D[who].w + D[to.near].w) * avg + 0.5 * (prof[who].space + prof[to.near].space) * avg + 70 * avg;
     const gap = Math.max(to.gap ?? 230 * avg, minGap);
     const side = st[who].pos.x >= tg.pos.x ? 1 : -1;
     return { pt: { x: tg.pos.x + side * gap, y: clampY(tg.pos.y + (tg.sit ? 40 : 24)) }, spot: null };
@@ -634,7 +636,9 @@ export function compile(storyKey: string | Story, seed: number, opts: CompileOpt
         lines.push(rec);
         if (a.emo) {
           addEmo(a.who, start - 4, a.emo, a.emo2, a.mix ?? 0.35);
-          addEmo(a.who, end + 22, "neutral");
+          // feelings linger after the line (a crying person does not snap back to a blank face)
+          const linger: Partial<Record<Emotion, Emotion>> = { cry: "teary", teary: "teary", "teary-joy": "teary", sad: "sad", disappointed: "sad" };
+          addEmo(a.who, end + 22, linger[a.emo] ?? "neutral");
         }
         planGestures(a.who, text, start, end, a.emo, a.g, a.pointAt);
         minds.push({ who: a.who, f0: start, f1: end, goal: "কথা বলছে", attention: to[0] ?? null, role: "speaker" });
@@ -659,7 +663,7 @@ export function compile(storyKey: string | Story, seed: number, opts: CompileOpt
             for (let k = 0; k < 4 && usedReact.some((u) => u.kind === kind && Math.abs(u.f - f0) < 9); k++) f0 += 7;
             usedReact.push({ kind, f: f0 });
             lastReact[l] = kind;
-            const dur2 = { nod: 18, tilt: 38, brow: 22, smile: 36, slowblink: 16, leanin: 40, shake: 26, gasp: 22, sigh: 24, laugh: 26, startle: 18, back: 24 }[kind];
+            const dur2 = { nod: 18, tilt: 38, brow: 22, smile: 36, slowblink: 16, leanin: 40, shake: 26, gasp: 22, sigh: 24, laugh: 26, startle: 18, back: 24, sob: 30 }[kind];
             by[l].reacts.push({ who: l, kind, f0, f1: f0 + dur2 });
           });
         });
@@ -692,13 +696,50 @@ export function compile(storyKey: string | Story, seed: number, opts: CompileOpt
         const d = resolveDest(a.who, a.to);
         if (!d) return t;
         noticeNewcomer(a.who, t);
-        return walkTo(a.who, d.pt, t, d.spot);
+        runMul = a.speed ?? 1;
+        const eEnd = walkTo(a.who, d.pt, t, d.spot);
+        runMul = 1;
+        return eEnd;
       }
       case "walk": {
         if (!st[a.who]) return t;
         const d = resolveDest(a.who, a.to);
         if (!d) return t;
-        return walkTo(a.who, d.pt, t, d.spot);
+        runMul = a.speed ?? 1;
+        const wEnd = walkTo(a.who, d.pt, t, d.spot);
+        runMul = 1;
+        return wEnd;
+      }
+      case "vanish": {
+        const s = st[a.who];
+        if (!s) return t;
+        const ent = scene.entrances[a.via];
+        if (!ent) {
+          issues.push({ level: "error", msg: `vanish: "${a.via}" নামে প্রবেশপথ নেই` });
+          return t;
+        }
+        let tt = t;
+        if (a.via2 && scene.points[a.via2]) tt = walkTo(a.who, { ...scene.points[a.via2] }, tt, null);
+        runMul = a.speed ?? 1;
+        const vEnd = walkTo(a.who, { ...ent }, tt, null);
+        runMul = 1;
+        init[a.who].vanish = vEnd + 2;
+        s.visible = false;
+        return vEnd;
+      }
+      case "cry": {
+        const s = st[a.who];
+        if (!s) return t;
+        const mode = a.mode ?? "wipe";
+        addEmo(a.who, t, a.emo ?? "cry");
+        by[a.who].reacts.push({ who: a.who, kind: "sob", f0: t + 8, f1: t + a.dur });
+        const busyH = new Set<string>();
+        s.inv.forEach((i) => (i.hand === "both" ? (busyH.add("L"), busyH.add("R")) : busyH.add(i.hand as string)));
+        const dom = prof[a.who].dominant;
+        const hands = ([dom, dom === "R" ? "L" : "R"] as Hand[]).filter((h) => !busyH.has(h));
+        if (mode === "wipe" && hands[0]) by[a.who].uses.push({ who: a.who, kind: "tears", hand: hands[0], f0: t + 12, f1: t + a.dur - 6 });
+        if (mode === "cover") for (const h of hands) by[a.who].uses.push({ who: a.who, kind: "cover", hand: h, f0: t + 10, f1: t + a.dur - 6 });
+        return t;
       }
       case "sit": {
         const s = st[a.who];
@@ -960,6 +1001,9 @@ export function compile(storyKey: string | Story, seed: number, opts: CompileOpt
       case "wait":
         return t + a.frames;
       case "par": {
+        // visible acting starts with the narration it illustrates (not in the pause before it)
+        const nxtCue = audio?.cues[cueIdx];
+        if (nxtCue && a.actions.some((x) => x.t === "narrate")) t = Math.max(t, nxtCue.start - 4);
         const movers = a.actions.filter((x) => x.t === "walk" || x.t === "enter").map((x) => (x as { who: string }).who);
         movers.forEach((m) => pending.add(m));
         const ends = a.actions.map((x) => {
@@ -989,7 +1033,7 @@ export function compile(storyKey: string | Story, seed: number, opts: CompileOpt
     }
   };
 
-  let t = 12;
+  let t = audio ? 0 : 12;
   for (const b of story.beats) t = doA(b, t);
   const duration = Math.max(t + 44, audio?.durationFrames ?? 0);
   if (audio && cueIdx < audio.cues.length) issues.push({ level: "warn", msg: `অডিওতে ${audio.cues.length - cueIdx}টি বাড়তি বাক্য-অংশ আছে, স্ক্রিপ্টে নেই` });

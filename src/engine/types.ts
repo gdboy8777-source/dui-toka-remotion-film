@@ -23,7 +23,10 @@ export type Emotion =
   | "forced-smile"
   | "joy"
   | "disappointed"
-  | "restrained-anger";
+  | "restrained-anger"
+  | "cry"
+  | "teary"
+  | "teary-joy";
 
 export type Hand = "L" | "R"; // L = screen-left, R = screen-right
 export type MouthShape = "closed" | "A" | "O" | "E" | "teeth";
@@ -203,8 +206,12 @@ export type Action =
       gap?: number;
     }
   | { t: "emote"; who: string; emo: Emotion }
-  | { t: "enter"; who: string; from: string; to: string | { near: string; gap?: number } }
-  | { t: "walk"; who: string; to: string | { near: string; gap?: number } }
+  | { t: "enter"; who: string; from: string; to: string | { near: string; gap?: number }; speed?: number }
+  | { t: "walk"; who: string; to: string | { near: string; gap?: number }; speed?: number }
+  /** walk out of the picture through an entrance and be gone (hidden) afterwards */
+  | { t: "vanish"; who: string; via: string; speed?: number; via2?: string }
+  /** weeping: tears + sobbing for `dur` frames; hands wipe the eyes / cover the face */
+  | { t: "cry"; who: string; dur: number; mode?: "wipe" | "cover" | "sob"; emo?: Emotion }
   | { t: "sit"; who: string; spot: string }
   | { t: "stand"; who: string }
   | { t: "give"; from: string; to: string; prop: PropKind; by?: "giver" | "receiver" | "none" }
@@ -215,7 +222,7 @@ export type Action =
   | { t: "eat"; who: string; bites?: number }
   | { t: "door"; who: string; op: "open" | "close" }
   | { t: "drop"; who: string; prop: PropKind }
-  | { t: "react"; who: string; kind: "nod" | "shake" | "laugh" | "gasp" | "sigh" | "tilt"; dur?: number }
+  | { t: "react"; who: string; kind: "nod" | "shake" | "laugh" | "gasp" | "sigh" | "tilt" | "startle" | "slowblink" | "sob" | "brow" | "smile" | "leanin" | "back"; dur?: number }
   | { t: "look"; who: string; at: string; dur: number }
   | { t: "event"; name: "blackout" | "candle" | "lights" | "door-open" | "door-close" | "thunder" }
   | { t: "wait"; frames: number }

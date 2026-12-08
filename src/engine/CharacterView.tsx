@@ -11,12 +11,15 @@ const SKIRT_OUTFITS = new Set(["lungi-genji", "lungi-shirt", "saree", "frock"]);
 const LONG_TOP = new Set(["panjabi", "salwar", "uniform-girl"]);
 
 // ───────────────────────── face ─────────────────────────
-const Eye: React.FC<{ id: string; side: -1 | 1; skin: string; lid: number; px: number; py: number; glasses: boolean; lashes: boolean; cheek: number }> = ({ id, side, skin, lid, px, py, glasses, lashes, cheek }) => {
+const Eye: React.FC<{ id: string; side: -1 | 1; skin: string; lid: number; px: number; py: number; glasses: boolean; lashes: boolean; cheek: number; tear?: number; f?: number }> = ({ id, side, skin, lid, px, py: py0, glasses, lashes, cheek, tear = 0, f = 0 }) => {
   const rx = 19;
   const ry = 22;
   const L = Math.max(-0.2, Math.min(1, lid));
   const lidY = -ry + 2 * ry * L;
   const clip = `eye-${id}-${side}`;
+  // under a lowered lid the pupil sits lower (no more "rolling-eyes / bored" look); when crying the gaze drops
+  const py = Math.max(-3.5, py0) + Math.max(0, L) * 8 + tear * 3;
+  const T = Math.max(0, Math.min(1, tear));
   return (
     <g transform={`translate(${side * 40},-2)`}>
       <clipPath id={clip}>
@@ -27,8 +30,17 @@ const Eye: React.FC<{ id: string; side: -1 | 1; skin: string; lid: number; px: n
         <circle cx={px} cy={py} r={11.5} fill={INK} />
         <circle cx={px + 3.5} cy={py - 4.5} r={3.6} fill="#fff" />
         {L > 0.01 && <rect x={-rx - 3} y={-ry - 3} width={rx * 2 + 6} height={lidY + ry + 3} fill={skin} />}
+        {T > 0.04 && (
+          <g>
+            <circle cx={px + 3.5} cy={py - 4.5} r={3.6 + T * 1.6} fill="#fff" />
+            <circle cx={px - 5} cy={py + 4} r={1.8 + T * 1.2} fill="#fff" opacity={0.85} />
+            <ellipse cx={0} cy={ry - 1} rx={rx + 2} ry={2.5 + T * 7} fill="#bfe3ff" opacity={0.9} />
+            <path d={`M ${-rx + 3},${ry - 4 - T * 7} Q 0,${ry - 8 - T * 9 + Math.sin(f / 5 + side) * 0.8} ${rx - 3},${ry - 4 - T * 7}`} stroke="#ffffff" strokeWidth={2.2} fill="none" opacity={0.85} />
+          </g>
+        )}
         {cheek > 0.05 && <ellipse cx={0} cy={ry + 3 - cheek * 11} rx={rx + 6} ry={cheek * 11 + 0.01} fill={skin} />}
       </g>
+      {T > 0.04 && <ellipse rx={rx + 3} ry={ry + 3} fill="none" stroke="#d9534f" strokeWidth={3} opacity={T * 0.45} />}
       <ellipse rx={rx} ry={ry} fill="none" stroke={INK} strokeWidth={4} />
       {L > 0.04 && <path d={`M ${-rx},${lidY} Q 0,${lidY + 3} ${rx},${lidY}`} stroke={INK} strokeWidth={4} fill="none" />}
       {lashes && <path d={`M ${side * 16},-15 l ${side * 10},-8 M ${side * 19},-8 l ${side * 10},-3`} stroke={INK} strokeWidth={3.5} strokeLinecap="round" />}
@@ -63,11 +75,22 @@ const Mouth: React.FC<{ a: ActorFrame; f: number }> = ({ a, f }) => {
       </g>
     );
   }
+  if (!mouth.speaking && fc.tear > 0.8 && fc.smile < -0.4) {
+    // wailing mouth: frown-arched lens that quivers with the sobs
+    const q = Math.sin(f * 1.7) * 2.2;
+    const op = 10 + Math.max(0, Math.sin(f * 0.55)) * 7;
+    return (
+      <g>
+        <path d={`M -22,10 Q 0,${-12 + q} 22,10 Q 0,${10 + op + q} -22,10 Z`} fill={dark} stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+        <ellipse cx={0} cy={9 + op * 0.55 + q * 0.5} rx={9} ry={3 + op * 0.2} fill="#e0707f" />
+      </g>
+    );
+  }
   if (!mouth.speaking) {
     const w = 22 * fc.mouthW;
     if (fc.o > 0.5) return <ellipse cy={jaw} rx={10 + fc.o * 1} ry={13 * fc.o} fill={dark} stroke={INK} strokeWidth={4} />;
-    const sk = fc.skew * 7;
-    const cy = fc.smile * 22 + jaw;
+    const sk = fc.skew * 7 + (fc.tear > 0.45 ? Math.sin(f * 1.9) * 1.4 : 0);
+    const cy = fc.smile * 22 + jaw + (fc.tear > 0.45 ? Math.sin(f * 1.3) * 1.8 : 0);
     const ey = -fc.smile * 4;
     return (
       <g>
@@ -216,6 +239,40 @@ const HairFront: React.FC<{ a: ActorFrame }> = ({ a }) => {
   }
 };
 
+/** wet tracks and rolling drops running down both cheeks */
+const TearStreams: React.FC<{ tear: number; f: number; seed: number }> = ({ tear, f, seed }) => {
+  if (tear < 0.5) return null;
+  const k = Math.min(1, (tear - 0.5) * 2.2);
+  const drops = tear > 0.9 ? [0, 0.5] : [0.15];
+  return (
+    <g>
+      {([-1, 1] as const).map((side) => {
+        const x0 = side * 40;
+        const px = (u: number) => x0 + side * (3 + u * 15);
+        const py = (u: number) => 20 + u * 78;
+        return (
+          <g key={side}>
+            <path d={`M ${px(0)},20 Q ${px(0.5) + side * 2},${py(0.5)} ${px(1)},${py(1)}`} stroke="#a9d6ff" strokeWidth={5.5} strokeLinecap="round" fill="none" opacity={0.6 * k} />
+            <path d={`M ${px(0) - side},22 Q ${px(0.5) + side},${py(0.5)} ${px(0.8)},${py(0.8)}`} stroke="#ffffff" strokeWidth={1.8} strokeLinecap="round" fill="none" opacity={0.7 * k} />
+            {drops.map((ph, i) => {
+              const u = (f * 0.028 + ph + (side > 0 ? 0.31 : 0) + seed * 0.07) % 1;
+              const x = px(u);
+              const y = py(u);
+              const r = 4.5 + u * 2.6;
+              return (
+                <g key={i} transform={`translate(${x},${y})`} opacity={k * (1 - u * u * u)}>
+                  <path d={`M 0,${-r * 1.9} Q ${r * 1.05},${-r * 0.1} 0,${r} Q ${-r * 1.05},${-r * 0.1} 0,${-r * 1.9} Z`} fill="#d9efff" stroke="#6aa6d8" strokeWidth={2} />
+                  <circle cx={-r * 0.35} cy={-r * 0.2} r={r * 0.22} fill="#fff" />
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
 export const Head: React.FC<{ a: ActorFrame; f: number }> = ({ a, f }) => {
   const { spec } = a;
   const rx = 100;
@@ -223,7 +280,7 @@ export const Head: React.FC<{ a: ActorFrame; f: number }> = ({ a, f }) => {
   const fx = faceShiftX(a.turn, spec);
   const fy = a.eye.y * 8;
   const px = a.eye.x * 8.5;
-  const py = a.eye.y * 9;
+  const py = Math.max(-0.4, a.eye.y) * 9;
   const lidL = a.fc.lidL + a.blink * (1 - a.fc.lidL);
   const lidR = a.fc.lidR + a.blink * (1 - a.fc.lidR);
   const brow = spec.hair === "hijab" || spec.hair === "ghomta" ? "#2b1d33" : spec.hairColor;
@@ -294,8 +351,9 @@ export const Head: React.FC<{ a: ActorFrame; f: number }> = ({ a, f }) => {
             <path d="M -34,60 q -6,12 0,24 M 34,60 q 6,12 0,24" />
           </g>
         )}
-        <Eye id={a.id} side={-1} skin={spec.skin} lid={lidL} px={px + 0.8} py={py} glasses={spec.glasses} lashes={lashes} cheek={a.fc.cheek} />
-        <Eye id={a.id} side={1} skin={spec.skin} lid={lidR} px={px - 0.8} py={py} glasses={spec.glasses} lashes={lashes} cheek={a.fc.cheek} />
+        <Eye id={a.id} side={-1} skin={spec.skin} lid={lidL} px={px + 0.8} py={py} glasses={spec.glasses} lashes={lashes} cheek={a.fc.cheek} tear={a.fc.tear} f={f} />
+        <Eye id={a.id} side={1} skin={spec.skin} lid={lidR} px={px - 0.8} py={py} glasses={spec.glasses} lashes={lashes} cheek={a.fc.cheek} tear={a.fc.tear} f={f} />
+        <TearStreams tear={a.fc.tear} f={f} seed={a.id.length} />
         {spec.glasses && <path d="M -11,-4 Q 0,-12 11,-4" stroke={INK} strokeWidth={3.5} fill="none" />}
         <g transform={`translate(-40,${-46 + a.fc.browLy}) rotate(${-a.fc.browLa})`}>
           <path d="M -19,2 Q 0,-8 19,0" stroke={brow} strokeWidth={spec.age === "child" ? 5.5 : 7} fill="none" strokeLinecap="round" />

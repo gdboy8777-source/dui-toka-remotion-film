@@ -63,10 +63,11 @@ export interface Face {
   cheek: number; // cheek raise (genuine smile crinkles the lower lid)
   blush: number;
   o: number; // round mouth opening
+  tear: number; // 0 dry … 1 streaming tears
 }
 
-const F = (browLy: number, browLa: number, browRy: number, browRa: number, lidL: number, lidR: number, smile: number, skew = 0, mouthW = 1, cheek = 0, blush = 0.25, o = 0): Face => ({
-  browLy, browLa, browRy, browRa, lidL, lidR, smile, skew, mouthW, cheek, blush, o,
+const F = (browLy: number, browLa: number, browRy: number, browRa: number, lidL: number, lidR: number, smile: number, skew = 0, mouthW = 1, cheek = 0, blush = 0.25, o = 0, tear = 0): Face => ({
+  browLy, browLa, browRy, browRa, lidL, lidR, smile, skew, mouthW, cheek, blush, o, tear,
 });
 
 export const FACES: Record<Emotion, Face> = {
@@ -75,8 +76,8 @@ export const FACES: Record<Emotion, Face> = {
   worried: F(-7, 15, -7, 15, 0.12, 0.12, -0.35, 0, 0.9, 0, 0.2),
   grumpy: F(3, -13, 3, -13, 0.32, 0.32, -0.4, 0, 0.95, 0, 0.15),
   surprised: F(-16, 2, -16, 2, -0.15, -0.15, 0, 0, 0.8, 0, 0.3, 1),
-  tired: F(0, 9, 0, 9, 0.45, 0.45, -0.06, 0, 0.95, 0, 0.2),
-  sad: F(-4, 16, -4, 16, 0.3, 0.3, -0.45, 0, 0.9, 0, 0.15),
+  tired: F(1, 9, 1, 9, 0.3, 0.3, -0.12, 0, 0.95, 0, 0.2),
+  sad: F(-6, 22, -6, 22, 0.14, 0.14, -0.62, 0, 0.88, 0.1, 0.3, 0, 0.25),
   laugh: F(-8, 8, -8, 8, 0.4, 0.4, 1, 0, 1.1, 0.8, 0.6),
   shy: F(-3, 10, -3, 10, 0.2, 0.2, 0.45, 0.2, 0.9, 0.1, 0.8),
   angry: F(6, -18, 6, -18, 0.3, 0.3, -0.5, 0, 0.85, 0, 0.3),
@@ -85,11 +86,17 @@ export const FACES: Record<Emotion, Face> = {
   disbelief: F(-12, 4, -3, -6, -0.05, 0.12, -0.15, -0.4, 0.85, 0, 0.25, 0.18),
   embarrassed: F(-4, 12, -4, 12, 0.25, 0.25, 0.25, 0.3, 0.9, 0.1, 1),
   nervous: F(-6, 13, -6, 13, -0.02, -0.02, -0.12, 0.1, 0.85, 0, 0.35),
-  relieved: F(-3, 9, -3, 9, 0.38, 0.38, 0.35, 0, 1, 0.2, 0.35),
+  relieved: F(-4, 10, -4, 10, 0.24, 0.24, 0.4, 0, 1, 0.25, 0.4),
   "forced-smile": F(-2, 5, -1, 4, 0.1, 0.1, 0.62, 0, 1.2, 0, 0.2),
-  joy: F(-9, 8, -9, 8, 0.42, 0.42, 1, 0, 1.15, 1, 0.6, 0.1),
-  disappointed: F(-2, 14, -2, 14, 0.35, 0.35, -0.5, 0, 0.9, 0, 0.2),
+  joy: F(-9, 8, -9, 8, 0.34, 0.34, 1, 0, 1.15, 1, 0.6, 0.1),
+  disappointed: F(-3, 16, -3, 16, 0.22, 0.22, -0.5, 0, 0.9, 0, 0.2),
   "restrained-anger": F(5, -12, 5, -12, 0.22, 0.22, -0.12, 0, 0.75, 0, 0.3),
+  // weeping: inner brows hauled up, eyes squeezed, lower lids up, mouth pulled down and open, flushed – plus tears
+  cry: F(-4, 27, -4, 27, 0.5, 0.5, -0.85, 0, 1.05, 0.6, 0.85, 0.28, 1),
+  // eyes wet and shining, lips pressed (holding it in)
+  teary: F(-6, 22, -6, 22, 0.1, 0.1, -0.5, 0, 0.9, 0.2, 0.55, 0, 0.7),
+  // laughing-crying: a real smile with wet eyes
+  "teary-joy": F(-8, 12, -8, 12, 0.3, 0.3, 0.85, 0, 1.12, 0.8, 0.75, 0.05, 0.85),
 };
 
 export const mixFace = (a: Face, b: Face, t: number): Face => {

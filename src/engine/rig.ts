@@ -41,11 +41,16 @@ export const headXY = (h: HeadParams) => ({ hx: h.px + h.turn * 8 + h.shakeX + h
 
 /** mouth centre in the character's local space (after head turn / tilt / nod) */
 export function mouthLocal(h: HeadParams): Pt {
+  return faceLocal(h, 0, 66);
+}
+
+/** any point of the face (head-local coords, x sideways / y down) → character local space */
+export function faceLocal(h: HeadParams, fqx: number, fqy: number): Pt {
   const { hx, hy } = headXY(h);
   const fx = faceShiftX(h.turn, h.spec);
   const fy = h.eyeY * 8;
-  const qx = fx;
-  const qy = 66 + fy;
+  const qx = fx + fqx;
+  const qy = fqy + fy;
   const r = (h.tilt * Math.PI) / 180;
   const dx = qx - 0;
   const dy = qy - 100;
