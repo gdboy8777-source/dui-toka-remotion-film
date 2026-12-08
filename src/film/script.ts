@@ -109,7 +109,7 @@ export const CHAPTERS: Chapter[] = [
     beats: [
       par(N("প্রথমে ভাবছিলাম, হয়তো আশপাশেই খেলতেছে।"), emote("kader", "worried"), look("kader", "toy", 60)),
       par(N("পুরো মেলা খুঁজলাম।"), walk("kader", "wheel")),
-      par(N("দোকানদারদের জিজ্ঞেস করলাম।"), walk("kader", { near: "vendor", gap: 170 }), seq(wait(60), react("vendor", "shake", 40))),
+      par(N("দোকানদারদের জিজ্ঞেস করলাম।"), walk("kader", { near: "vendor", gap: 240 }), seq(wait(60), react("vendor", "shake", 40))),
       par(N("মাইকে নাম ঘোষণা হইল।"), look("kader", "mic", 70), look("vendor", "mic", 70)),
       par(N("পুলিশ আইল।"), enter("police", "right", { near: "kader", gap: 210 })),
       par(N("রাত বাড়তে লাগল, মেলার দোকানপাটও বন্ধ হইতে শুরু করল।"), walk("police", "far"), emote("kader", "tired"), enter("rahima", "left", "gate")),

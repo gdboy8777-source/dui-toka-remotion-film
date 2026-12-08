@@ -46,8 +46,8 @@ const TitleCards: React.FC = () => {
   return (
     <>
       {f < 160 && (
-        <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: 120, opacity: a, fontFamily: FONT }}>
-          <div style={{ textAlign: "center", transform: `scale(${0.96 + a * 0.04})` }}>
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: 70, opacity: a, fontFamily: FONT }}>
+          <div style={{ textAlign: "center", transform: `scale(${0.96 + a * 0.04})`, background: "rgba(24,16,30,0.72)", border: "4px solid #e3a83b", borderRadius: 36, padding: "18px 56px 22px" }}>
             <div style={{ fontSize: 124, fontWeight: 700, color: "#fff3df", textShadow: "0 6px 0 #2b1d33, 0 0 40px rgba(227,168,59,0.55)", WebkitTextStroke: "3px #2b1d33", paintOrder: "stroke fill" }}>দুইটা টোকা</div>
             <div style={{ marginTop: 6, fontSize: 40, fontWeight: 600, color: "#ffe2a8", textShadow: "0 3px 0 #2b1d33" }}>একজন বাবার হারানো ছেলের গল্প</div>
           </div>
