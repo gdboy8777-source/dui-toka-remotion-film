@@ -1,0 +1,17 @@
+name: Audit narration (Whisper word timestamps)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  whisper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install faster-whisper
+      - run: python tools/whisper_words.py
+      - uses: actions/upload-artifact@v4
+        with: { name: whisper, path: out/whisper.json, retention-days: 14 }
