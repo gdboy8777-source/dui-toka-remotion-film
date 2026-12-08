@@ -81,7 +81,10 @@ jobs:
           mkdir -p out
           npx remotion render src/remotion/index.ts Film out/chunk-${{ matrix.chunk }}.mp4 --public-dir=assets --frames=$A-$B --codec=h264 --crf=17 --pixel-format=yuv420p --muted --concurrency=4 --log=info
       - uses: actions/upload-artifact@v4
-        with: { name: chunk-${{ matrix.chunk }}, path: out/chunk-${{ matrix.chunk }}.mp4, retention-days: 3 }
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: out/chunk-${{ matrix.chunk }}.mp4
+          retention-days: 3
 
   assemble:
     needs: render
@@ -90,7 +93,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { pattern: chunk-*, path: chunks, merge-multiple: true }
+        with:
+          pattern: "chunk-*"
+          path: chunks
+          merge-multiple: true
       - uses: actions/download-artifact@v4
         with: { name: audio-and-cues, path: . }
       - name: Concatenate chunks and mix audio (narration x1.0 + pre-attenuated SFX x1.0)
@@ -111,6 +117,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: final-video, path: out/, retention-days: 30 }
       - name: Publish as a GitHub Release
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "v${{ github.run_number }}" out/dui-toka.mp4 out/verify.txt --title "দুইটা টোকা — full film (run ${{ github.run_number }})" --notes "Rendered on GitHub Actions. Narration is the master audio; SFX are mixed far below it." --latest
