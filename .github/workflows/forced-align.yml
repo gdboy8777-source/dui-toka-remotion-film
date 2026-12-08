@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
-      - run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
       - run: pip install git+https://github.com/MahmoudAshraf97/ctc-forced-aligner.git
       - run: python tools/force_align.py
       - uses: actions/upload-artifact@v4
